@@ -1,0 +1,78 @@
+# ============================================================
+# docker-compose.yml — Local development stack
+#
+# Services:
+#   redis           — conversation memory
+#   agent           — FastAPI LangChain agent
+#   vllm-server     — vLLM inference server (GPU required)
+#
+# Usage:
+#   docker compose up redis agent        # dev without GPU
+#   docker compose up                    # full stack with GPU
+# ============================================================
+
+services:
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./agent/.env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - VLLM_BASE_URL=http://vllm-server:8080/v1
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./agent:/app
+
+  vllm-server:
+    build:
+      context: ./vllm-server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    runtime: nvidia
+    env_file:
+      - ./vllm-server/.env
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+volumes:
+  redis_data:
+  hf_cache:

@@ -1,6 +1,6 @@
 <mxfile host="Electron">
   <diagram name="Page-1" id="aSVYfErAf1HSS-xZ4Vef">
-    <mxGraphModel dx="3535" dy="2308" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+    <mxGraphModel dx="2575" dy="1770" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -348,7 +348,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="o78TEH79BeoBGyflfnLC-134" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;strong&gt;Disclaimer:&lt;/strong&gt; The AI-powered financial assistant, including real-time voice chat, conversation memory, and LLM-based analysis, is fully operational. The banking transaction history feature shown in this architecture is currently under development and not yet functional. All financial data displayed within the app at this stage is either manually entered or simulated. Bank account linking, transaction fetching, and related Open Finance API connections are planned for a future release." vertex="1">
-          <mxGeometry height="30" width="1167.96" x="552.04" y="1510" as="geometry" />
+          <mxGeometry height="30" width="1699.86" x="230.14" y="1490" as="geometry" />
         </mxCell>
         <mxCell id="o78TEH79BeoBGyflfnLC-135" edge="1" parent="1" style="endArrow=oval;html=1;rounded=0;startArrow=oval;startFill=1;endFill=1;edgeStyle=orthogonalEdgeStyle;curved=1;" value="">
           <mxGeometry height="50" relative="1" width="50" as="geometry">

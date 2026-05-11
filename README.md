@@ -13,6 +13,10 @@ Prisma is a financial advisory chatbot platform with two parts:
 - Local model serving through vLLM
 - Cross-platform Flutter client for web, Android, iOS, and desktop
 
+## System Architecture
+
+![Prisma System Architecture](design/prisma-sys-architecture.drawio.png)
+
 ## Product Vision
 
 Prisma is being shaped as a context-aware financial coach. It has 2 main functionalities, (1) a career and income growth companion, and (2) a finance app that build healthy spending/saving habits. The goal is to move beyond a basic chatbot and turn AI into a proactive layer that helps users save, earn, and spend with more intention.

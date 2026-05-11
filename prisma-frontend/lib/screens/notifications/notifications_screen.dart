@@ -10,6 +10,8 @@ import '../../models/transaction.dart';
 import '../../providers/transaction_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/transaction_card.dart';
+import '../../widgets/friction_screen.dart';
+import '../../widgets/emotional_feedback_card.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -127,7 +129,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
               if (reflectionPrompt != null)
                 Positioned.fill(
-                  child: _ReflectionOverlay(
+                  child: FrictionScreen(
                     prompt: reflectionPrompt,
                     onCancel: txnProvider.cancelPayment,
                     onConfirmed: txnProvider.confirmPayment,
@@ -180,67 +182,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _buildEmotionalFeedbackCard(EmotionalFeedback feedback) {
-    final palette = _feedbackPalette(feedback.tone);
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          colors: palette,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: palette.first.withValues(alpha: 0.18),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                feedback.tone == EmotionalFeedbackTone.cold
-                    ? Icons.ac_unit_rounded
-                    : Icons.local_fire_department_rounded,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  feedback.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              _buildStreakChip(feedback.streakCount),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            feedback.message,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              height: 1.45,
-            ),
-          ),
-          if (feedback.showConfetti) ...[
-            const SizedBox(height: 14),
-            _buildConfettiStrip(),
-          ],
-        ],
-      ),
-    ).animate().fadeIn(duration: 350.ms).slideY(begin: -0.08, end: 0);
+    return EmotionalFeedbackCard(
+      feedback: feedback,
+      onDismiss: () => context.read<TransactionProvider>().dismissNotification(),
+    );
   }
 
   Widget _buildInfoCard(String message) {
@@ -472,227 +417,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               .moveY(begin: -8, end: 0, duration: 420.ms);
         }),
       ),
-    );
-  }
-
-  List<Color> _feedbackPalette(EmotionalFeedbackTone tone) {
-    return switch (tone) {
-      EmotionalFeedbackTone.cold => const [
-        Color(0xFF607D8B),
-        Color(0xFF263238),
-      ],
-      EmotionalFeedbackTone.warm => const [
-        Color(0xFFE0A800),
-        Color(0xFF2E7D32),
-      ],
-      EmotionalFeedbackTone.neutral => const [
-        Color(0xFF546E7A),
-        Color(0xFF1565C0),
-      ],
-    };
-  }
-}
-
-class _ReflectionOverlay extends StatelessWidget {
-  final ReflectionPrompt prompt;
-  final VoidCallback onCancel;
-  final Future<void> Function() onConfirmed;
-  final bool isCompleting;
-
-  const _ReflectionOverlay({
-    required this.prompt,
-    required this.onCancel,
-    required this.onConfirmed,
-    required this.isCompleting,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFF07141F).withValues(alpha: 0.9),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFF0D1B2A),
-                  Color(0xFF1B263B),
-                  Color(0xFF415A77),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      'AI moment of reflection',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'RM${prompt.amount.toStringAsFixed(0)} to ${prompt.merchant}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 16),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    prompt.message,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      height: 1.15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    prompt.supportingMessage,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _ReflectionSlider(
-                    isBusy: isCompleting,
-                    onConfirmed: onConfirmed,
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: isCompleting ? null : onCancel,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.4),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: const Text('Cancel Payment'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReflectionSlider extends StatefulWidget {
-  final bool isBusy;
-  final Future<void> Function() onConfirmed;
-
-  const _ReflectionSlider({
-    required this.isBusy,
-    required this.onConfirmed,
-  });
-
-  @override
-  State<_ReflectionSlider> createState() => _ReflectionSliderState();
-}
-
-class _ReflectionSliderState extends State<_ReflectionSlider> {
-  double _value = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final knobTravel = math.max(MediaQuery.of(context).size.width - 128, 120.0);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Slide only if you still want to pay',
-          style: TextStyle(
-            color: Colors.white70,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 64,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-          ),
-          child: Stack(
-            alignment: Alignment.centerLeft,
-            children: [
-              Center(
-                child: Text(
-                  widget.isBusy ? 'Completing payment...' : 'Slide to confirm',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 8 + (knobTravel * _value),
-                child: GestureDetector(
-                  onHorizontalDragUpdate: widget.isBusy
-                      ? null
-                      : (details) {
-                          setState(() {
-                            _value = (_value + details.delta.dx / knobTravel)
-                                .clamp(0.0, 1.0);
-                          });
-                        },
-                  onHorizontalDragEnd: widget.isBusy
-                      ? null
-                      : (_) async {
-                          if (_value > 0.9) {
-                            await widget.onConfirmed();
-                          }
-                          if (mounted) {
-                            setState(() => _value = 0);
-                          }
-                        },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Icon(
-                      widget.isBusy ? Icons.hourglass_top : Icons.arrow_forward,
-                      color: const Color(0xFF0D1B2A),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

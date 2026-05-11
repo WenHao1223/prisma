@@ -28,16 +28,30 @@ class TransactionService {
     final delayWeeks = _estimateGoalDelayWeeks(amount, profile);
     final projectedProgress = _estimateGoalProgressAfterSpend(amount, profile);
 
+    // Create more impactful messaging based on severity
+    final message = _buildReflectionMessage(
+      amount,
+      goalName,
+      delayWeeks,
+      profile,
+    );
+
+    final supportingMessage = _buildSupportingMessage(
+      amount,
+      delayWeeks,
+      projectedProgress,
+      profile,
+      category,
+    );
+
     return ReflectionPrompt(
       merchant: merchant,
       amount: amount,
       category: category,
       goalName: goalName,
       delayWeeks: delayWeeks,
-      message:
-          'This ${category.name} spend could push your "$goalName" plan back by about $delayWeeks week${delayWeeks == 1 ? '' : 's'}.',
-      supportingMessage:
-          'If you continue, your goal progress may slip to ${projectedProgress.toStringAsFixed(0)}%.',
+      message: message,
+      supportingMessage: supportingMessage,
     );
   }
 
@@ -54,41 +68,82 @@ class TransactionService {
     final monthlyBudget = profile.monthlyBudget;
     final usageRatio =
         monthlyBudget == 0 ? 0.0 : (monthlyTotal / monthlyBudget);
+    final remaining = monthlyBudget - monthlyTotal;
     final lifestyleCount = _countLifestyleSpendsToday([
       ...baselineTransactions,
       transaction,
     ]);
 
-    if (usageRatio >= 1 || transaction.amount >= monthlyBudget * 0.18) {
+    // OVERSPENDING: Cold/serious tone with guilt messaging
+    if (usageRatio >= 1) {
       return EmotionalFeedback(
         kind: SpendingFeedbackKind.overspending,
         tone: EmotionalFeedbackTone.cold,
-        title: 'That one stings',
+        title: '⚠️ Over Budget',
         message:
-            'RM${transaction.amount.toStringAsFixed(0)} just went to ${transaction.title}. You are now at ${(usageRatio * 100).toStringAsFixed(0)}% of this month\'s budget.',
+            'You\'ve exceeded your monthly budget by RM${remaining.abs().toStringAsFixed(0)}. Your future self is getting nervous. It\'s time to pump the brakes.',
         streakCount: 0,
       );
     }
 
+    // HIGH-VALUE SPEND: Serious/warning tone
+    if (transaction.amount >= monthlyBudget * 0.18) {
+      return EmotionalFeedback(
+        kind: SpendingFeedbackKind.overspending,
+        tone: EmotionalFeedbackTone.cold,
+        title: '💸 That\'s a big one',
+        message:
+            'RM${transaction.amount.toStringAsFixed(0)} to ${transaction.title}. That\'s ${((transaction.amount / monthlyBudget) * 100).toStringAsFixed(0)}% of your monthly budget in one go. Proceed with caution.',
+        streakCount: 0,
+      );
+    }
+
+    // LIFESTYLE PATTERN: Multiple non-essential spends detected
     if (_isLifestyleCategory(transaction.category) && lifestyleCount >= 3) {
       return EmotionalFeedback(
         kind: SpendingFeedbackKind.mindful,
         tone: EmotionalFeedbackTone.neutral,
-        title: 'Pattern spotted',
+        title: '🔔 Pattern Alert',
         message:
-            'This is lifestyle spend number $lifestyleCount today. A small pause now can protect your budget for the rest of the week.',
+            'That\'s the ${_ordinalNumber(lifestyleCount)} lifestyle spend today. Your future self is getting nervous. A small pause now protects your budget for the week.',
         streakCount: currentStreak,
       );
     }
 
+    // NEAR-LIMIT WARNING: Getting close to budget threshold
+    if (usageRatio >= 0.85) {
+      return EmotionalFeedback(
+        kind: SpendingFeedbackKind.mindful,
+        tone: EmotionalFeedbackTone.neutral,
+        title: '📊 Getting Close',
+        message:
+            'You\'re at ${(usageRatio * 100).toStringAsFixed(0)}% of your budget. Only RM${remaining.toStringAsFixed(0)} left to spend safely this month.',
+        streakCount: currentStreak,
+      );
+    }
+
+    // HEALTHY SPENDING: Good budget discipline
+    if (usageRatio <= 0.7) {
+      return EmotionalFeedback(
+        kind: SpendingFeedbackKind.achievement,
+        tone: EmotionalFeedbackTone.warm,
+        title: '✨ Streak Alive!',
+        message:
+            'You\'re staying disciplined! RM${remaining.toStringAsFixed(0)} still available. Your ${currentStreak + 1}x streak is growing. Keep it up!',
+        streakCount: currentStreak + 1,
+        showConfetti: true,
+      );
+    }
+
+    // MODERATE SPENDING: Still in control
     return EmotionalFeedback(
       kind: SpendingFeedbackKind.achievement,
       tone: EmotionalFeedbackTone.warm,
-      title: 'Still in control',
+      title: '💪 Still Good',
       message:
-          'You handled the purchase and still have RM${(monthlyBudget - monthlyTotal).toStringAsFixed(0)} left in this month\'s plan.',
+          'You\'re managing well. RM${remaining.toStringAsFixed(0)} left in your budget. Your ${currentStreak + 1}x streak continues.',
       streakCount: currentStreak + 1,
-      showConfetti: usageRatio <= 0.7,
+      showConfetti: false,
     );
   }
 
@@ -145,6 +200,50 @@ class TransactionService {
       TransactionCategory.shopping => true,
       _ => false,
     };
+  }
+
+  String _ordinalNumber(int n) {
+    if (n % 100 >= 11 && n % 100 <= 13) return '${n}th';
+    return switch (n % 10) {
+      1 => '${n}st',
+      2 => '${n}nd',
+      3 => '${n}rd',
+      _ => '${n}th',
+    };
+  }
+
+  String _buildReflectionMessage(
+    double amount,
+    String goalName,
+    int delayWeeks,
+    FinancialSummary summary,
+  ) {
+    if (delayWeeks >= 8) {
+      return 'Hold up. This RM${amount.toStringAsFixed(0)} purchase delays your "$goalName" goal by $delayWeeks weeks.';
+    } else if (delayWeeks >= 4) {
+      return 'This spend pushes your "$goalName" goal back by $delayWeeks weeks.';
+    } else {
+      return 'This purchase delays your "$goalName" by ${delayWeeks} week${delayWeeks > 1 ? 's' : ''}.';
+    }
+  }
+
+  String _buildSupportingMessage(
+    double amount,
+    int delayWeeks,
+    double projectedProgress,
+    FinancialSummary summary,
+    TransactionCategory category,
+  ) {
+    final remaining = summary.monthlyBudget - (summary.monthlySpending + amount);
+    final categoryName = category.name;
+
+    if (delayWeeks >= 8) {
+      return 'A lot of $categoryName spends add up. After this, you\'ll be at ${projectedProgress.toStringAsFixed(0)}% of your goal. Is this worth the delay?';
+    } else if (remaining < amount * 2) {
+      return 'You\'ll only have RM${remaining.toStringAsFixed(0)} left. One or two more purchases and you\'re over budget.';
+    } else {
+      return 'This brings your goal progress down to ${projectedProgress.toStringAsFixed(0)}%.';
+    }
   }
 
   double _estimateGoalProgressAfterSpend(

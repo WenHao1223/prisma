@@ -15,7 +15,7 @@ Prisma is a financial advisory chatbot platform with two parts:
 
 ## Product Vision
 
-Prisma is being shaped as a context-aware financial coach, a career and income growth companion, and a habit-building finance app. The goal is to move beyond a basic chatbot and turn AI into a proactive layer that helps users save, earn, and spend with more intention.
+Prisma is being shaped as a context-aware financial coach. It has 2 main functionalities, (1) a career and income growth companion, and (2) a finance app that build healthy spending/saving habits. The goal is to move beyond a basic chatbot and turn AI into a proactive layer that helps users save, earn, and spend with more intention.
 
 ### Context-Aware AI Consultant
 
@@ -48,21 +48,24 @@ Prisma is being shaped as a context-aware financial coach, a career and income g
 
 ### Ethical Data Monetization
 
-- Monetize aggregated behavioral trends instead of individual identities.
-- Provide anonymized financial health reporting for banks, retailers, and other partners.
-- Include a transparency screen so users can see what is shared and opt in for rewards.
+- Users choose to either allow or deny Prisma to collect their data for monetization purposes.
+- Through data mining, discover behavioral trends instead of exposing individual identities.
+- Provide anonymized financial health reporting for banks and merchants.
+- Transparent policy: users can see what is shared and opt in, with a reward in return.
 
 ### Smart Nudge Marketplace
 
-- Turn merchant promotions into financial interventions rather than generic ads.
-- Suggest lower-cost partner merchants when the AI detects a likely overspend.
-- Show a merchant bridge prompt when users scan a QR code or start a payment flow.
+- Suggest partner merchants that offers a lower cost when the AI detects a likely overspend.
+- E.g. when user spends RM35 to buy KFC, AI suggests another merchant which sells fried chicken which offers a lower price and aligned with user's financial goals.
+- Turn merchant promotions into financial interventions rather than annoying generic ads.
+- This pop up window will be shown when users scan a QR code or start a payment flow.
+- Ensuring lowest friction for users to purchase from partner merchants.
 
 ### Tiered AI Subscription
 
 - Keep a free tier for basic tracking and weekly summaries.
-- Reserve proactive interventions, resume optimization, and advanced planning for a premium tier.
-- Use a subscription comparison screen that highlights the most popular plan.
+- Reserve proactive interventions, resume optimization, and more considerate planning for a premium tier.
+- Use a subscription comparison screen that make the paid tier lucrative.
 
 ## Behavior Ideas
 
